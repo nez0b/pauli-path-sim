@@ -1,0 +1,13 @@
+__pycache__/
+*.py[cod]
+*.egg-info/
+*.egg
+dist/
+build/
+.venv/
+.eggs/
+.pytest_cache/
+.ruff_cache/
+results/
+*.json
+!pyproject.toml

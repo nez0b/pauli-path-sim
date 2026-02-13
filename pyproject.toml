@@ -1,0 +1,47 @@
+[build-system]
+requires = ["setuptools>=68.0", "wheel"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "pps"
+version = "0.1.0"
+description = "Pauli Path Propagation Solver for peaked quantum circuits"
+readme = "pps/README.md"
+requires-python = ">=3.10"
+license = {text = "MIT"}
+dependencies = ["qiskit>=1.0", "numpy>=1.24"]
+
+[project.optional-dependencies]
+cuda = ["cuquantum-python-cu12>=26.1.0", "cupy-cuda12x>=13.0"]
+rust = ["pauli-prop>=0.1.0"]
+test = ["pytest>=7.0"]
+dev = ["pre-commit>=3.0", "ruff>=0.9"]
+
+[project.scripts]
+pps = "pps.cli:main"
+
+[tool.setuptools.packages.find]
+include = ["pps*"]
+
+[tool.pytest.ini_options]
+testpaths = ["pps/tests"]
+addopts = "-v --tb=short"
+markers = [
+    "gpu: requires NVIDIA GPU",
+    "slow: slow running test (>60s)",
+]
+filterwarnings = [
+    "ignore::DeprecationWarning",
+    "ignore::PendingDeprecationWarning",
+]
+
+[tool.ruff]
+line-length = 99
+target-version = "py310"
+
+[tool.ruff.lint]
+select = ["E", "F", "W", "I"]
+ignore = ["E501", "E741"]
+
+[tool.ruff.lint.isort]
+known-first-party = ["pps"]
