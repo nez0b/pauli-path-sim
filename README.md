@@ -57,6 +57,23 @@ print(result.resolved_count)  # 40
 print(result.total_elapsed)   # 12.3
 ```
 
+## Circuits
+
+| Circuit | Qubits | CZ gates | U3 gates | Source |
+|---------|--------|----------|----------|--------|
+| P3 | 30 | 681 | 1392 | `P3_tiny_ripple.qasm` |
+| P4 | 40 | — | — | hackathon dataset |
+| P5 | 50 | — | — | hackathon dataset |
+
+## Optimization Techniques
+
+Beyond basic coefficient truncation, PPS supports several complementary optimizations:
+
+- **Weight truncation**: Discard Pauli strings with Hamming weight > k. Error bound ≤ (2/3)^{k+1} (González-García et al.).
+- **Lightcone pruning**: Restrict propagation to the backward causal cone of the target qubit, reducing gate count by 30-60%.
+- **Adaptive weight schedules**: Graduated (step-function) and ramp (linear) strategies that increase the weight cutoff as propagation depth grows.
+- **Error certificates**: Monte Carlo MSE estimation to bound truncation error without ground truth (Angrisani et al.).
+
 ## Backend Comparison
 
 | Backend | Engine | Speed | Dependencies |
@@ -64,6 +81,36 @@ print(result.total_elapsed)   # 12.3
 | `cuda` | cuQuantum pauliprop.experimental | Fastest (GPU) | cuquantum >= 26.1.0 |
 | `pauli_prop` | Rust pauli-prop | Fast (CPU) | pauli-prop >= 0.1.0 |
 | `numpy` | Pure NumPy | Reference only | None |
+
+## Experiments
+
+The `experiments/` directory contains reproducible experiments on the P3 circuit:
+
+| Experiment | Description |
+|------------|-------------|
+| exp01 | Baseline absolute truncation across delta schedule |
+| exp02 | Relative (HQAP-style) truncation comparison |
+| exp03 | Weight-based truncation (Hamming weight cutoffs) |
+| exp04 | Combined coefficient + weight truncation grid sweep |
+| exp05 | Backward lightcone pruning speedup measurement |
+| exp06 | Full optimized pipeline (all optimizations) |
+| exp07 | Monte Carlo error certificates for weight truncation |
+| exp08 | P3 circuit structure analysis |
+| exp09 | Adaptive weight schedules (graduated and ramp) |
+
+```bash
+# Run all experiments
+python -m experiments.run_all
+
+# Run specific experiments
+python -m experiments.run_all --exp 1,5,6
+
+# Quick mode (fewer qubits)
+python -m experiments.run_all --quick
+
+# Run an individual experiment
+python experiments/exp05_lightcone.py
+```
 
 ## Documentation
 

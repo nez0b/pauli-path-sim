@@ -67,20 +67,22 @@ pps/
   __main__.py          CLI entry point
   cli.py               Click-based CLI (solve, convergence, validate, benchmark)
   solver.py            High-level solver API
-  constants.py         Ground truth, circuit paths, default deltas
+  constants.py         Ground truth (P3/P4/P5), circuit paths, default deltas
   circuit_prep.py      QASM loading, transpilation, Clifford separation
   convergence.py       Multi-delta convergence testing
   cross_validation.py  Multi-backend cross-validation
   benchmark.py         Benchmark suite
+  lightcone.py         Backward lightcone pruning (gate reduction per qubit)
+  error_certificate.py Monte Carlo MSE estimation for weight truncation
   backends/
     __init__.py        detect_backends(), get_backend()
     base.py            PPSBackend ABC, PPSResult dataclass
     cuda_backend.py    cuQuantum pauliprop.experimental
     pauli_prop_backend.py  Rust pauli-prop
-    numpy_backend.py   Pure NumPy reference
+    numpy_backend.py   Pure NumPy reference (+ adaptive weight schedules)
   tests/
     conftest.py        Shared fixtures (cuda_solver, numpy_solver)
-    test_pps_accuracy.py  P4/P5 accuracy tests
+    test_pps_accuracy.py  P2-P5 accuracy tests
     benchmark_pps.py   Standalone benchmark runner
 ```
 
@@ -129,6 +131,17 @@ Fields: `circuit_name`, `bitstring`, `resolved_count`, `total_qubits`, `qubit_re
 ### `PPSResult`
 
 Per-qubit result: `qubit`, `status`, `z_expectation`, `predicted_bit`, `num_terms_final`, `max_num_terms`, `surviving_weight`, `elapsed`, `delta`, `truncation_mode`, `backend_name`.
+
+### `lightcone` module
+
+- `compute_backward_lightcone(gate_data, n_qubits, target_qubit)` — Returns set of gate indices in the backward causal cone.
+- `prune_to_lightcone(gate_data, n_qubits, target_qubit)` — Returns pruned gate list (lightcone gates only, order preserved).
+- `lightcone_stats(gate_data, n_qubits, target_qubit)` — Returns dict with total_gates, lightcone_gates, reduction_pct, active_qubits.
+
+### `error_certificate` module
+
+- `estimate_truncation_mse(gate_data, n, target_qubit, max_weight, n_samples, seed)` — Monte Carlo MSE estimate for weight truncation at cutoff k.
+- `error_certificate_sweep(gate_data, n, target_qubit, weight_range, n_samples, seed)` — Sweep across weight cutoffs with theoretical bounds.
 
 ## Known Limitations
 

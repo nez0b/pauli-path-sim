@@ -48,7 +48,7 @@ python -m pps solve --circuit P4 --delta 1e-4 --output results/my_run.json
 ```
 
 Options:
-- `--circuit` (required): Circuit name (P4, P5) or QASM file path
+- `--circuit` (required): Circuit name (P3, P4, P5) or QASM file path
 - `--delta`: Truncation threshold (default: 1e-3)
 - `--max-terms`: Maximum Pauli terms per qubit (default: 1,000,000)
 - `--qubits`: Qubit spec --- `all`, `0-9`, `0,5,10` (default: all)
@@ -195,3 +195,44 @@ print(list(available.keys()))  # e.g., ["numpy", "pauli_prop", "cuda"]
 | Gate handling | Handles U3 directly | Transpiles to rz/rx/cz | All gate types |
 | Parallelism | GPU tensor ops | Rust-level parallelism | ProcessPoolExecutor |
 | Dependencies | cuQuantum, CuPy | pauli-prop | None (beyond numpy) |
+
+## Experiments
+
+The `experiments/` directory contains reproducible experiments on the P3 circuit
+(30 qubits). These explore truncation strategies, optimizations, and error
+estimation.
+
+### Running experiments
+
+```bash
+# Run all experiments
+python -m experiments.run_all
+
+# Run specific experiments (comma-separated)
+python -m experiments.run_all --exp 1,5,6
+
+# Quick mode (fewer qubits for fast iteration)
+python -m experiments.run_all --quick
+
+# Control parallelism
+python -m experiments.run_all --workers 4
+
+# Run a single experiment directly
+python experiments/exp05_lightcone.py
+```
+
+### Experiment list
+
+| # | Script | Description |
+|---|--------|-------------|
+| 1 | `exp01_baseline.py` | Baseline absolute truncation across delta schedule |
+| 2 | `exp02_relative.py` | Relative (HQAP-style) truncation comparison |
+| 3 | `exp03_weight.py` | Weight-based truncation (Hamming weight cutoffs) |
+| 4 | `exp04_combined.py` | Combined coefficient + weight truncation grid sweep |
+| 5 | `exp05_lightcone.py` | Backward lightcone pruning speedup measurement |
+| 6 | `exp06_full.py` | Full optimized pipeline (all optimizations) |
+| 7 | `exp07_error_certificate.py` | Monte Carlo error certificates |
+| 8 | `exp08_circuit_analysis.py` | P3 circuit structure analysis |
+| 9 | `exp09_adaptive.py` | Adaptive weight schedules (graduated and ramp) |
+
+Results are saved as JSON in `experiments/results/`.

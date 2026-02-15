@@ -110,6 +110,33 @@ Discard strings where `|c_P| < δ · ‖O_k‖₁`, where `‖O_k‖₁` is the 
 the observable at gate step k. This adapts the threshold to the current scale of
 the observable, as prescribed by the HQAP protocol (arXiv:2510.25838).
 
+### Weight truncation
+
+Discard any Pauli string whose **weight** (number of non-identity single-qubit
+factors) exceeds a cutoff `k`. The truncation error is bounded by `(2/3)^{k+1}`
+per González-García et al. (arXiv:2407.16068). This is complementary to
+coefficient truncation: coefficient truncation removes terms with small
+amplitudes, while weight truncation removes terms that are too spread across
+qubits.
+
+In the NumPy backend, weight truncation is applied via the `max_weight`
+parameter in `compute_z_expectation()` and the standalone `truncate_weight()`
+function. Typical effective cutoffs for P3 are k=10-15.
+
+### Adaptive weight schedules
+
+Since the observable starts at weight 1 (just Z on the target qubit) and weight
+grows gradually during backward propagation, early gates need less aggressive
+weight truncation than later gates. Two adaptive strategies are implemented:
+
+- **Graduated (step-function)**: Use `k_start` for the first half of gates,
+  then switch to `k_end` for the second half.
+- **Ramp (linear)**: Linearly interpolate k from `k_min` to `k_max` across
+  the propagation depth.
+
+These are exposed via `_propagate_single_qubit_adaptive()` in the NumPy backend,
+which accepts a `weight_schedule` callable `(gate_idx, total_gates) → int|None`.
+
 ### Convergence protocol
 
 To verify that truncation hasn't corrupted the result, use a geometric delta
@@ -122,6 +149,35 @@ Delta schedule: [3.2e-3, 1.6e-3, 8e-4, 4e-4, 2e-4, 1e-4, 5e-5, 2.5e-5]
 A bit is accepted as **converged** when the sign of `<Z_i>` is identical across
 3 successive delta values. The `pps convergence` CLI command automates this
 protocol.
+
+### Error certificates (Monte Carlo MSE estimation)
+
+To estimate truncation error *without ground truth*, use Monte Carlo path
+sampling (Theorem 5, Angrisani et al. arXiv:2409.01706v2, §A.5). The idea:
+sample individual Pauli paths backward through the circuit, choosing rotation
+branches probabilistically (cos²θ vs sin²θ). For each sample, record whether
+the path's maximum weight exceeds the cutoff `k`. The fraction of such paths
+gives an MSE estimate for weight truncation at cutoff `k`.
+
+Implemented in `pps/error_certificate.py`:
+- `estimate_truncation_mse(gate_data, n, target_qubit, max_weight, n_samples)`
+- `error_certificate_sweep(gate_data, n, target_qubit, weight_range, n_samples)`
+
+## Lightcone Pruning
+
+For each target qubit, only gates in the **backward causal cone** (lightcone)
+affect the expectation value. Starting from the target qubit, trace backward
+through the circuit: any gate touching an "active" qubit adds all its qubits to
+the active set, and only those gates participate in propagation. This is a "free"
+optimization — it reduces gate count without affecting accuracy.
+
+On P3 (30 qubits, ~4700 total gates), lightcone pruning typically reduces the
+per-qubit gate count to ~2000-3000 gates, depending on the qubit's connectivity.
+
+Implemented in `pps/lightcone.py` (references Eddins et al., arXiv:2409.04401):
+- `compute_backward_lightcone(gate_data, n_qubits, target_qubit)` → set of gate indices
+- `prune_to_lightcone(gate_data, n_qubits, target_qubit)` → pruned gate list
+- `lightcone_stats(gate_data, n_qubits, target_qubit)` → reduction statistics
 
 ## When Does PPS Work?
 
@@ -150,4 +206,10 @@ PPS performance degrades on:
   [arXiv:2510.25838](https://arxiv.org/abs/2510.25838)
 - Shao et al., "Simulating Quantum Circuits by Model Counting",
   [arXiv:2507.10771](https://arxiv.org/abs/2507.10771)
+- González-García et al., "Pauli path simulations of noisy quantum circuits beyond
+  average case", [arXiv:2407.16068](https://arxiv.org/abs/2407.16068)
+- Angrisani et al., "Classically estimating observables of noiseless quantum circuits",
+  [arXiv:2409.01706](https://arxiv.org/abs/2409.01706)
+- Eddins et al., "Doubling the size of quantum simulators by entanglement forging",
+  [arXiv:2409.04401](https://arxiv.org/abs/2409.04401)
 - NVIDIA cuQuantum Documentation: `pauliprop.experimental` module

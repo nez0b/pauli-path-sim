@@ -8,11 +8,13 @@ pps/
 ├── __main__.py              # Entry point: python -m pps
 ├── cli.py                   # Click-based CLI (solve, convergence, validate, benchmark)
 ├── solver.py                # High-level PPSSolver API
-├── constants.py             # Ground truth bitstrings, circuit paths, default deltas
+├── constants.py             # Ground truth bitstrings (P3/P4/P5), circuit paths, default deltas
 ├── circuit_prep.py          # QASM loading, transpilation, Clifford separation
 ├── convergence.py           # Multi-delta convergence testing
 ├── cross_validation.py      # Multi-backend cross-validation
 ├── benchmark.py             # Benchmark suite
+├── lightcone.py             # Backward lightcone pruning (gate reduction per qubit)
+├── error_certificate.py     # Monte Carlo MSE estimation for weight truncation
 ├── backends/
 │   ├── __init__.py          # detect_backends(), get_backend() factory
 │   ├── base.py              # PPSBackend ABC, PPSResult dataclass
@@ -23,6 +25,22 @@ pps/
     ├── conftest.py           # Shared fixtures (solvers, helpers)
     ├── test_pps_accuracy.py  # P2-P5 accuracy + backend consistency tests
     └── benchmark_pps.py      # Standalone benchmark runner
+
+experiments/
+├── __init__.py              # Package init
+├── utils.py                 # Shared infrastructure (P3 ground truth, result helpers)
+├── exp01_baseline.py        # Baseline absolute truncation on P3
+├── exp02_relative.py        # Relative (HQAP-style) truncation
+├── exp03_weight.py          # Weight-based truncation
+├── exp04_combined.py        # Combined coefficient + weight truncation
+├── exp05_lightcone.py       # Backward lightcone pruning
+├── exp06_full.py            # Full optimized pipeline
+├── exp07_error_certificate.py  # Monte Carlo error certificates
+├── exp08_circuit_analysis.py   # Circuit structure analysis
+├── exp09_adaptive.py        # Adaptive weight schedules
+├── run_all.py               # Master runner (--exp, --quick, --workers)
+├── run_delta1e4.py          # Standalone production run
+└── results/                 # JSON result files
 ```
 
 ## Backend Abstraction
@@ -181,3 +199,63 @@ Complete result of solving a circuit:
 | `accuracy` | float or None | Fraction correct (if verified) |
 | `convergence` | dict or None | Convergence test data |
 | `cross_validation` | dict or None | Cross-validation data |
+
+## Lightcone Pruning (`lightcone.py`)
+
+Backward lightcone pruning reduces the number of gates each qubit must propagate
+through. For a target qubit, only gates in its backward causal cone can affect
+the expectation value.
+
+```python
+compute_backward_lightcone(gate_data, n_qubits, target_qubit) → set[int]
+    # Returns set of gate indices in the backward lightcone
+
+prune_to_lightcone(gate_data, n_qubits, target_qubit) → list
+    # Returns pruned gate list (order preserved)
+
+lightcone_stats(gate_data, n_qubits, target_qubit) → dict
+    # Returns: target_qubit, total_gates, lightcone_gates, reduction_pct, active_qubits
+```
+
+## Error Certificates (`error_certificate.py`)
+
+Monte Carlo MSE estimation for weight truncation, implementing Theorem 5 from
+Angrisani et al. (arXiv:2409.01706v2, §A.5). Samples individual Pauli paths
+backward through the circuit, choosing rotation branches probabilistically.
+
+```python
+estimate_truncation_mse(gate_data, n, target_qubit, max_weight,
+                        n_samples=1000, seed=None) → dict
+    # Returns: mse, std_error, n_contributing, n_exceeding_k, n_nonzero_dgamma
+
+error_certificate_sweep(gate_data, n, target_qubit, weight_range,
+                        n_samples=1000, seed=None) → list[dict]
+    # Sweeps across weight cutoffs; each entry includes mse, theoretical_bound=(2/3)^(k+1)
+```
+
+## Adaptive Propagation (NumPy backend)
+
+The NumPy backend includes `_propagate_single_qubit_adaptive()` which extends
+the standard propagation loop with a time-varying weight schedule:
+
+```python
+_propagate_single_qubit_adaptive(
+    qc_data, n, qubit_idx, delta, max_terms,
+    truncation_mode="absolute", weight_schedule=None
+) → (z_expectation, num_terms_final, max_num_terms_seen)
+```
+
+The `weight_schedule` parameter is a callable `(gate_idx: int, total_gates: int) → int | None`
+that returns the `max_weight` to apply at each gate step. This enables graduated
+and ramp strategies where weight tolerance increases as propagation depth grows.
+
+## Experiments (`experiments/`)
+
+Self-contained experiment scripts for the P3 circuit. Each experiment:
+1. Loads P3 via `experiments.utils.load_p3_circuit()`
+2. Runs propagation with specific parameter configurations
+3. Evaluates against ground truth via `evaluate_qubit_results()`
+4. Saves JSON results to `experiments/results/`
+
+The master runner (`run_all.py`) orchestrates all experiments with CLI options:
+`--exp` (select experiments), `--quick` (fewer qubits), `--workers` (parallelism).
