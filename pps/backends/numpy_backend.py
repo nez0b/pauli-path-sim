@@ -402,6 +402,28 @@ def truncate_relative(pauli_sum, delta):
     return {p: c for p, c in pauli_sum.items() if abs(c) >= cutoff}
 
 
+def truncate_weight(pauli_sum, max_weight):
+    """
+    Remove Pauli strings with weight > max_weight.
+
+    Weight = number of non-identity positions in the Pauli string.
+    Based on González-García et al. (arXiv:2407.16068): Pauli-path
+    simulations are efficient when high-weight terms are negligible.
+
+    Parameters
+    ----------
+    pauli_sum : dict[tuple, complex]
+    max_weight : int
+        Maximum allowed Pauli weight.
+
+    Returns
+    -------
+    dict[tuple, complex]
+        Truncated Pauli sum.
+    """
+    return {p: c for p, c in pauli_sum.items() if sum(1 for pi in p if pi != 0) <= max_weight}
+
+
 def evaluate(pauli_sum, n):
     """
     Evaluate <0^n|O|0^n> for a Pauli sum operator O.
@@ -448,7 +470,9 @@ GATE_MAP = {
 }
 
 
-def _propagate_single_qubit(qc_data, n, qubit_idx, delta, max_terms, truncation_mode="absolute"):
+def _propagate_single_qubit(
+    qc_data, n, qubit_idx, delta, max_terms, truncation_mode="absolute", max_weight=None
+):
     """
     Propagate Z_i backward through a circuit.
 
@@ -469,6 +493,8 @@ def _propagate_single_qubit(qc_data, n, qubit_idx, delta, max_terms, truncation_
         Maximum number of Pauli terms.
     truncation_mode : str
         "absolute" or "relative".
+    max_weight : int, optional
+        Maximum Pauli weight to retain. If None, no weight truncation.
 
     Returns
     -------
@@ -499,10 +525,15 @@ def _propagate_single_qubit(qc_data, n, qubit_idx, delta, max_terms, truncation_
             pauli_sum = func(pauli_sum, qubits[0], qubits[1])
 
         # Truncate after each gate
-        if truncation_mode == "relative":
-            pauli_sum = truncate_relative(pauli_sum, delta)
-        else:
-            pauli_sum = truncate(pauli_sum, delta)
+        if delta > 0:
+            if truncation_mode == "relative":
+                pauli_sum = truncate_relative(pauli_sum, delta)
+            else:
+                pauli_sum = truncate(pauli_sum, delta)
+
+        # Weight truncation
+        if max_weight is not None:
+            pauli_sum = truncate_weight(pauli_sum, max_weight)
 
         # Enforce max_terms by keeping largest
         if len(pauli_sum) > max_terms:
@@ -635,7 +666,13 @@ class NumpyBackend(PPSBackend):
         return transpiled
 
     def compute_z_expectation(
-        self, qc, qubit_idx, delta=1e-3, max_terms=1_000_000, truncation_mode="absolute"
+        self,
+        qc,
+        qubit_idx,
+        delta=1e-3,
+        max_terms=1_000_000,
+        truncation_mode="absolute",
+        max_weight=None,
     ):
         """Compute <Z_i> using pure NumPy Pauli propagation."""
         t0 = time.perf_counter()
@@ -652,6 +689,7 @@ class NumpyBackend(PPSBackend):
                 delta,
                 max_terms,
                 truncation_mode=truncation_mode,
+                max_weight=max_weight,
             )
 
             elapsed = time.perf_counter() - t0
@@ -736,7 +774,13 @@ class NumpyBackend(PPSBackend):
             )
 
     def compute_batch(
-        self, qc, qubit_indices, delta=1e-3, max_terms=1_000_000, truncation_mode="absolute"
+        self,
+        qc,
+        qubit_indices,
+        delta=1e-3,
+        max_terms=1_000_000,
+        truncation_mode="absolute",
+        max_weight=None,
     ):
         """
         Compute <Z_i> for multiple qubits, optionally in parallel.
@@ -749,6 +793,8 @@ class NumpyBackend(PPSBackend):
         max_terms : int
         truncation_mode : str
             "absolute" or "relative".
+        max_weight : int, optional
+            Maximum Pauli weight to retain.
 
         Returns
         -------
@@ -770,6 +816,7 @@ class NumpyBackend(PPSBackend):
                         delta,
                         max_terms,
                         truncation_mode,
+                        max_weight,
                     ): qi
                     for qi in qubit_indices
                 }
@@ -809,7 +856,7 @@ class NumpyBackend(PPSBackend):
         else:
             return [
                 self.compute_z_expectation(
-                    qc, qi, delta, max_terms, truncation_mode=truncation_mode
+                    qc, qi, delta, max_terms, truncation_mode=truncation_mode, max_weight=max_weight
                 )
                 for qi in qubit_indices
             ]
