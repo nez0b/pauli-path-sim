@@ -56,7 +56,9 @@ def run(
         print("\n" + "=" * 60)
         print("  Experiment 4: Combined Coefficient + Weight Truncation")
         print(f"  Truncation mode: {truncation_mode}")
-        print(f"  Grid: {len(deltas)} deltas x {len(weights)} weights = {len(deltas) * len(weights)} cells")
+        print(
+            f"  Grid: {len(deltas)} deltas x {len(weights)} weights = {len(deltas) * len(weights)} cells"
+        )
         print("=" * 60)
 
     qc = load_p3_circuit()

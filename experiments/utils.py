@@ -132,7 +132,9 @@ def save_result(result, filename=None):
 def print_table(results):
     """Print a comparison table of experiment results."""
     print(f"\n{'=' * 90}")
-    print(f"  {'Experiment':<14} {'Method':<24} {'HD':>4} {'Accuracy':>10} {'Time':>8} {'Peak Terms':>12}")
+    print(
+        f"  {'Experiment':<14} {'Method':<24} {'HD':>4} {'Accuracy':>10} {'Time':>8} {'Peak Terms':>12}"
+    )
     print(f"  {'-' * 14} {'-' * 24} {'-' * 4} {'-' * 10} {'-' * 8} {'-' * 12}")
     for r in results:
         print(
@@ -189,8 +191,13 @@ def run_propagation(
     """
     if backend in ("pauli_prop", "cuda"):
         return _run_propagation_backend(
-            qc, qubit_indices, delta, max_terms, truncation_mode,
-            max_weight, backend,
+            qc,
+            qubit_indices,
+            delta,
+            max_terms,
+            truncation_mode,
+            max_weight,
+            backend,
         )
 
     # Default: numpy backend (supports max_weight and gate_data_override)
@@ -239,7 +246,13 @@ def run_propagation(
 
 
 def _run_propagation_backend(
-    qc, qubit_indices, delta, max_terms, truncation_mode, max_weight, backend_name,
+    qc,
+    qubit_indices,
+    delta,
+    max_terms,
+    truncation_mode,
+    max_weight,
+    backend_name,
 ):
     """Run propagation using pauli_prop (Rust) or cuda backend."""
     import warnings
@@ -264,7 +277,11 @@ def _run_propagation_backend(
     for qi in qubit_indices:
         t0 = time.perf_counter()
         pps_result = be.compute_z_expectation(
-            qc, qi, delta=delta, max_terms=max_terms, truncation_mode=truncation_mode,
+            qc,
+            qi,
+            delta=delta,
+            max_terms=max_terms,
+            truncation_mode=truncation_mode,
         )
         elapsed = time.perf_counter() - t0
 

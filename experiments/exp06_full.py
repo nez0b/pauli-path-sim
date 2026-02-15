@@ -113,9 +113,9 @@ def run(
     for qi in qubits:
         lc_gate_data[qi] = prune_to_lightcone(gate_data, n, qi)
     if verbose:
-        avg_reduction = sum(
-            1 - len(lc_gate_data[qi]) / len(gate_data) for qi in qubits
-        ) / len(qubits)
+        avg_reduction = sum(1 - len(lc_gate_data[qi]) / len(gate_data) for qi in qubits) / len(
+            qubits
+        )
         print(f"  Average lightcone reduction: {avg_reduction:.1%}")
 
     results = []

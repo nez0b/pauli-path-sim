@@ -100,7 +100,12 @@ def run(
     result_no_lc = make_experiment_result(
         name="exp05",
         method=f"No LC d={delta:.0e}" + (f" k={max_weight}" if max_weight else ""),
-        params={"delta": delta, "max_weight": max_weight, "lightcone": False, "truncation_mode": truncation_mode},
+        params={
+            "delta": delta,
+            "max_weight": max_weight,
+            "lightcone": False,
+            "truncation_mode": truncation_mode,
+        },
         qubit_results=qr_no_lc,
         total_elapsed=elapsed_no_lc,
     )
@@ -125,7 +130,12 @@ def run(
     result_lc = make_experiment_result(
         name="exp05",
         method=f"LC d={delta:.0e}" + (f" k={max_weight}" if max_weight else ""),
-        params={"delta": delta, "max_weight": max_weight, "lightcone": True, "truncation_mode": truncation_mode},
+        params={
+            "delta": delta,
+            "max_weight": max_weight,
+            "lightcone": True,
+            "truncation_mode": truncation_mode,
+        },
         qubit_results=qr_lc,
         total_elapsed=elapsed_lc,
     )

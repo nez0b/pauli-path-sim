@@ -99,12 +99,18 @@ if __name__ == "__main__":
 
     parser = argparse.ArgumentParser(description="Exp03: Weight truncation")
     parser.add_argument("--quick", action="store_true", help="Quick mode (qubits 0-9 only)")
-    parser.add_argument("--qubits", type=str, default=None, help="Qubit range e.g. 0-4 or 0,1,2,3,4")
+    parser.add_argument(
+        "--qubits", type=str, default=None, help="Qubit range e.g. 0-4 or 0,1,2,3,4"
+    )
     parser.add_argument("--weights", type=int, nargs="+", help="Max weight values")
     parser.add_argument("--delta", type=float, default=1e-3, help="Coefficient threshold")
-    parser.add_argument("--max-terms", type=int, default=1_000_000, help="Max Pauli terms per qubit")
     parser.add_argument(
-        "--backend", default="numpy", choices=["numpy", "pauli_prop", "cuda"],
+        "--max-terms", type=int, default=1_000_000, help="Max Pauli terms per qubit"
+    )
+    parser.add_argument(
+        "--backend",
+        default="numpy",
+        choices=["numpy", "pauli_prop", "cuda"],
         help="Backend: numpy (default), pauli_prop (Rust), cuda (GPU)",
     )
     args = parser.parse_args()

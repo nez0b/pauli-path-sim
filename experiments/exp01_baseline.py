@@ -58,7 +58,11 @@ def run(deltas=None, qubits=None, verbose=True, backend="numpy"):
             print(f"\n  delta = {delta:.1e} ...")
 
         qubit_results, elapsed = run_propagation(
-            qc, qubits, delta=delta, truncation_mode="absolute", backend=backend,
+            qc,
+            qubits,
+            delta=delta,
+            truncation_mode="absolute",
+            backend=backend,
         )
 
         result = make_experiment_result(
@@ -91,7 +95,9 @@ if __name__ == "__main__":
     parser.add_argument("--quick", action="store_true", help="Quick mode (qubits 0-9 only)")
     parser.add_argument("--delta", type=float, nargs="+", help="Delta values to test")
     parser.add_argument(
-        "--backend", default="numpy", choices=["numpy", "pauli_prop", "cuda"],
+        "--backend",
+        default="numpy",
+        choices=["numpy", "pauli_prop", "cuda"],
         help="Backend: numpy (default), pauli_prop (Rust), cuda (GPU)",
     )
     args = parser.parse_args()

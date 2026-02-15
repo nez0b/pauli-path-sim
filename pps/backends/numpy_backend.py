@@ -856,7 +856,12 @@ class NumpyBackend(PPSBackend):
         else:
             return [
                 self.compute_z_expectation(
-                    qc, qi, delta, max_terms, truncation_mode=truncation_mode, max_weight=max_weight
+                    qc,
+                    qi,
+                    delta,
+                    max_terms,
+                    truncation_mode=truncation_mode,
+                    max_weight=max_weight,
                 )
                 for qi in qubit_indices
             ]
